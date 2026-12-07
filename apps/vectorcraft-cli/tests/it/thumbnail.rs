@@ -75,7 +75,7 @@ fn the_thumbnailer_entry_writes_the_first_artboard() {
     let out = dir.path().join("wide.png");
     let command = exec(128, &doc, &out);
     assert_eq!(command[0], entry("TryExec"));
-    assert_eq!(command[0], "vectorwaraq-cli");
+    assert_eq!(command[0], "vectorcraft-cli");
     let run = Command::new(crate::bin()).args(&command[1..]).env_clear().output().unwrap();
     assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
     let png = std::fs::read(&out).unwrap();

@@ -60,7 +60,8 @@ fn on_white(name: &str, png: &[u8]) -> usize {
 fn text_document(app: &mut VectorcraftApp, font: Option<&str>) {
     app.run("file.new", json!({"width": 640, "height": 360})).unwrap();
     for (i, line) in LINES.iter().enumerate() {
-        let mut p = json!({"x": 40, "y": 70 + 80 * i, "text": line, "size": 34});
+        // Right-to-left point text grows leftwards from its anchor.
+        let mut p = json!({"x": 600, "y": 70 + 80 * i, "text": line, "size": 34});
         if let Some(font) = font {
             p["font"] = json!(font);
             p["style"] = json!("Regular");
@@ -118,6 +119,16 @@ fn arabic_ui_prefers_ibm_plex() {
     });
 }
 
+/// One frame as the hosts run the window's, which gives the framework the interface language.
+fn step(h: &mut egui_kittest::Harness<'static, VectorcraftApp>) {
+    let ctx = h.ctx.clone();
+    let app = h.state_mut();
+    app.adopt_context(&ctx);
+    craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+    h.step();
+    crate::testing::run_fired(h.state_mut(), &ctx);
+}
+
 #[test]
 fn arabic_interface_screens() {
     let Some(dir) = out_dir() else {
@@ -136,6 +147,7 @@ fn arabic_interface_screens() {
             move |ui, app: &mut VectorcraftApp| {
                 if !std::mem::replace(&mut ready, true) {
                     crate::testing::install(ui.ctx());
+                    egui_extras::install_image_loaders(ui.ctx());
                     crate::configure_ui_fonts(ui.ctx(), app.ui_language(), None).install(ui.ctx());
                     return;
                 }
@@ -148,7 +160,7 @@ fn arabic_interface_screens() {
         root.inner_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size));
         root.focused = Some(true);
         for _ in 0..3 {
-            h.step();
+            step(&mut h);
         }
         match screen {
             "preferences" => {
@@ -162,7 +174,7 @@ fn arabic_interface_screens() {
         // The canvas draws on a worker; give it a few frames.
         for _ in 0..20 {
             std::thread::sleep(std::time::Duration::from_millis(50));
-            h.step();
+            step(&mut h);
         }
         h.render().unwrap().save(dir.join(format!("ui-{screen}.png"))).unwrap();
     }

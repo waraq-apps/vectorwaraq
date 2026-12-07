@@ -288,7 +288,7 @@ fn the_file_type_picked_in_the_save_dialog_decides_the_format() {
         // A dialog that doesn't say, as on Windows and macOS: the default format's extension.
         ("file.save", "/art/poster", None, "/art/poster.vectorcraft"),
         ("file.save", "/art/Untitled-1.VECTORCRAFT", Some("ai"), "/art/Untitled-1.ai"),
-        ("file.save", "/art/Untitled-1.VectorWaraq", Some("svg"), "/art/Untitled-1.svg"),
+        ("file.save", "/art/Untitled-1.VectorCraft", Some("svg"), "/art/Untitled-1.svg"),
         ("file.saveAsTemplate", "/art/Untitled-1.VCTemplate", Some("ait"), "/art/Untitled-1.ait"),
     ]);
     // A document saved as .ai suggests `a.ai`.

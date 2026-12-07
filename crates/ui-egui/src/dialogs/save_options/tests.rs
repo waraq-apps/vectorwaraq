@@ -548,8 +548,11 @@ fn last_frame(app: &mut VectorcraftApp) -> egui::FullOutput {
 fn control(controls: &[(String, egui::Rect)], label: &str) -> egui::Rect {
     let bare = |l: &str| l.trim_end_matches(':').to_string();
     let named: Vec<egui::Rect> = controls.iter().filter(|(l, _)| bare(l) == bare(label)).map(|(_, r)| *r).collect();
-    let first =
-        *named.first().unwrap_or_else(|| panic!("no control labelled {label:?} in {:?}", controls.iter().map(|(l, _)| l).collect::<Vec<_>>()));
+    // The topmost of them: the tree lists its nodes in no set order, and the Range field below the radios has their name.
+    let first = *named
+        .iter()
+        .min_by(|a, b| a.top().total_cmp(&b.top()))
+        .unwrap_or_else(|| panic!("no control labelled {label:?} in {:?}", controls.iter().map(|(l, _)| l).collect::<Vec<_>>()));
     named.iter().filter(|r| r.top() < first.bottom() && first.top() < r.bottom()).fold(first, |all, r| all.union(*r))
 }
 
