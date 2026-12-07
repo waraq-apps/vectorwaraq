@@ -53,7 +53,6 @@ enum Trailing {
     /// The Safe Mode label, shown only in Safe Mode.
     Safe,
     /// The community button.
-    Discord,
     /// The search icon that opens the command palette.
     Search,
     /// The workspace switcher.
@@ -62,13 +61,12 @@ enum Trailing {
 
 impl Trailing {
     /// The controls in the order they are drawn.
-    const SHOWN: [Trailing; 4] = [Trailing::Discord, Trailing::Search, Trailing::Safe, Trailing::Switcher];
+    const SHOWN: [Trailing; 3] = [Trailing::Search, Trailing::Safe, Trailing::Switcher];
 
     /// The rank the bar gives it up in, lowest first: Discord, then the search. Each is also in a menu, so a hidden one
     /// goes nowhere. Safe Mode and the switcher always show.
     fn rank(self) -> Option<u8> {
         match self {
-            Trailing::Discord => Some(1),
             Trailing::Search => Some(2),
             Trailing::Safe | Trailing::Switcher => None,
         }
@@ -83,7 +81,6 @@ impl Trailing {
                     app.run("help.safeMode", json!({})).ok();
                 }
             }
-            Trailing::Discord => crate::community::discord_button(app, ui),
             // Named as production's search, not after the command's menu row.
             Trailing::Search => {
                 IconButton::command(IconId::new("search"), PALETTE).label(tl!("Search commands")).show(ui);
@@ -98,7 +95,7 @@ impl Trailing {
 fn leading(ui: &mut Ui, app: &mut VectorcraftApp) {
     if !matches!(WindowHost::of(ui.ctx()).frame(), Frame::Native) {
         let image = || (*brand::image()).clone();
-        Picture::new(tl!("VectorCraft"), brand::BRAND_KEY, &image).show(ui);
+        Picture::new(tl!("VectorWaraq"), brand::BRAND_KEY, &image).show(ui);
     }
     let mut home = menus::home_showing(app);
     let before = home;
@@ -143,7 +140,7 @@ pub fn app_bar(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut VectorcraftApp) {
     let start = |ui: &mut Ui, _: &mut BodyCx<'_>| leading(ui, &mut app.borrow_mut());
     let end = |ui: &mut Ui, _: &mut BodyCx<'_>| trailing(ui, &mut app.borrow_mut());
     // A nightly's window and Dock entry carry its own name, so they never read as the stable app's.
-    let title = if crate::os_window::stable_services_allowed() { tl!("VectorCraft") } else { crate::os_window::name() };
+    let title = if crate::os_window::stable_services_allowed() { tl!("VectorWaraq") } else { crate::os_window::name() };
     let out = if titled {
         TitleBar::new().surface(SurfaceKind::Background).show_titled(ui, Title::new(title), start, end)
     } else {

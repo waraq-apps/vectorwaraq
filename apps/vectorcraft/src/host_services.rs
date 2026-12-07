@@ -193,9 +193,9 @@ fn link_command(url: &str) -> Result<std::process::Command, String> {
 #[cfg(all(test, not(any(target_os = "macos", windows))))]
 #[test]
 fn xdg_open_gets_the_link_alone_and_never_an_option() {
-    let c = link_command("https://discord.gg/artcraft").unwrap();
+    let c = link_command("https://waraqapps.com").unwrap();
     assert_eq!(c.get_program(), "xdg-open");
-    assert_eq!(c.get_args().collect::<Vec<_>>(), ["https://discord.gg/artcraft"], "xdg-open refuses a `--` before the URL");
+    assert_eq!(c.get_args().collect::<Vec<_>>(), ["https://waraqapps.com"], "xdg-open refuses a `--` before the URL");
     assert!(link_command("--help").is_err(), "xdg-open would read it as an option");
 }
 
@@ -414,7 +414,14 @@ pub(crate) fn photocraft_candidates(home: Option<&std::path::Path>, path_var: Op
         .into_iter()
         .flatten()
         .collect();
-        return windows_candidates(registered_photocraft(), &folders, on_path);
+        let mut v = windows_candidates(registered_photocraft(), &folders, on_path);
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            let apps = std::path::PathBuf::from(local).join("Programs").join("Waraq").join("Apps");
+            for (i, id) in ["photowaraq", "photo"].iter().enumerate() {
+                v.insert(i, apps.join(id).join("PhotoWaraq.exe"));
+            }
+        }
+        return v;
     }
     on_path
 }

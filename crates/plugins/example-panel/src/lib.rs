@@ -23,7 +23,7 @@ const MANIFEST: &str = r#"{
   "api": 2,
   "permissions": ["ui.panel", "commands"],
   "commandAllowlist": ["variable.define", "text.create", "variable.bind", "dataset.new", "dataset.select", "dataset.prev", "dataset.next"],
-  "author": "VectorCraft contributors",
+  "author": "VectorWaraq contributors",
   "description": "Steps text bound to the columns of a CSV file through its rows; an example of a panel plug-in."
 }"#;
 

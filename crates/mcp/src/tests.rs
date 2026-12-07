@@ -339,7 +339,7 @@ fn headless_command_list_includes_ui_commands() {
     }
     let r = call(&mut s, 40, "command_run", json!({"id": "view.fitArtboard", "params": {}}));
     assert_eq!(r["isError"], true, "{r}");
-    assert!(text_of(&r).contains("needs the open VectorCraft window"), "{r}");
+    assert!(text_of(&r).contains("needs the open VectorWaraq window"), "{r}");
 }
 
 /// Desktop commands that the app refuses for every automated request are not offered through
@@ -1106,7 +1106,7 @@ fn answer_dialog_needs_the_desktop_app() {
     let mut s = server();
     let r = call(&mut s, 1, "answer_dialog", json!({"action": "confirm"}));
     assert_eq!(r["isError"], true, "{r}");
-    assert!(text_of(&r).contains("needs the open VectorCraft window"), "{r}");
+    assert!(text_of(&r).contains("needs the open VectorWaraq window"), "{r}");
 }
 
 /// How long a fake app waits for [`Remote`] to connect or to send, and how long a test waits for

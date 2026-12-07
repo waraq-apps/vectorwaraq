@@ -12,7 +12,11 @@ use crate::i18n::{Lang, LangExt};
 /// system fonts on native; the web build has the faces its server offers instead.
 pub fn ui_fonts() -> UiFonts<'static> {
     let fonts =
-        UiFonts::new(&I18nScripts).craft_faces(vectorcraft_text::CRAFT_FONTS).family(Family::monospace()).family(Family::named(SEMIBOLD).weight(600));
+        UiFonts::new(&I18nScripts)
+            .craft_faces(vectorcraft_text::CRAFT_FONTS)
+            .prefer("Arab", "IBM Plex Sans Arabic")
+            .family(Family::monospace())
+            .family(Family::named(SEMIBOLD).weight(600));
     #[cfg(not(target_arch = "wasm32"))]
     {
         fonts.on_demand(Arc::new(craft::ui::fonts::SystemCandidates))

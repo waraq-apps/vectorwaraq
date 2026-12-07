@@ -1,11 +1,11 @@
-//! Agents in the open window: while the ArtCraft Launcher's *Settings › AI agents* switch names
+//! Agents in the open window: while the Waraq Hub's *Settings › AI agents* switch names
 //! VectorCraft, the window serves its control channel to agents on loopback.
 //!
-//! The switch, the control server, its token and the connection file `vectorcraft-cli mcp` finds
+//! The switch, the control server, its token and the connection file `vectorwaraq-cli mcp` finds
 //! the window by are the framework's (`craft::automation::agents::AgentSwitch` and `AgentLink`).
 //! VectorCraft supplies its agent settings (saved by `prefs.agents`), answers the requests with its
 //! own control methods ([`crate::control`]) and confines every file they open or save to the agent
-//! folders: those set in Preferences › AI Integrations, or `Documents/ArtCraft/Agents/VectorCraft`
+//! folders: those set in Preferences › AI Integrations, or `Documents/Waraq/Agents/VectorCraft`
 //! for an empty one. Without a folder of a kind, that kind of access is refused.
 
 use std::path::PathBuf;
@@ -20,16 +20,16 @@ use vectorcraft_engine::file_access::{self, Access, AutomationRoots};
 
 use crate::VectorcraftApp;
 
-/// The id the ArtCraft Launcher's app list names VectorCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "vectorcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/VectorCraft`).
-pub const APP_NAME: &str = "VectorCraft";
+/// The id the Waraq Hub's app list names VectorCraft by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "vectorwaraq";
+/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/VectorCraft`).
+pub const APP_NAME: &str = "VectorWaraq";
 /// The Preferences page of the agent settings, and the key they sit under in its draft.
 pub const PAGE: &str = "integrations";
 /// The page's title in Preferences, as PhotoCraft names it.
 pub const PAGE_TITLE: &str = "AI Integrations";
 
-/// Saves the agent settings where `vectorcraft-cli mcp` reads them; `Err` says why it couldn't.
+/// Saves the agent settings where `vectorwaraq-cli mcp` reads them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentSettings) -> Result<(), String>>;
 
 /// The agents link of the open window.
@@ -55,7 +55,8 @@ impl Agents {
             switch,
             settings,
             save,
-            default_folder: craft::control::agents::default_folder(APP_NAME),
+            default_folder: craft::control::agents::default_folder(APP_NAME)
+                .and_then(|p| Some(p.parent()?.parent()?.parent()?.join("Waraq").join("Agents").join(APP_NAME))),
         }
     }
 

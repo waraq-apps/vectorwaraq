@@ -3,7 +3,7 @@ name = "vectorcraft-cut"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "VectorCraft cut jobs: the paths to cut from a document, laid out on the media and ordered, as a cutter program through craft-plotter"
+description = "VectorWaraq cut jobs: the paths to cut from a document, laid out on the media and ordered, as a cutter program through craft-plotter"
 
 [lints]
 workspace = true

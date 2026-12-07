@@ -19,7 +19,7 @@ vectorcraft-engine = { workspace = true, features = ["bundled-fonts", "heif"] }
 vectorcraft-ui-egui = { workspace = true }
 vectorcraft-text = { workspace = true }
 # Shared across the Craft suite: the UI runtime and its eframe hooks, settings, control server, file dialogs, the window
-# frame policy and placement store (so VectorCraft matches the rest on Linux, see #217), printing and
+# frame policy and placement store (so VectorWaraq matches the rest on Linux, see #217), printing and
 # the update client.
 craft = { workspace = true, features = ["ui", "ui-app", "settings", "automation", "platform", "window", "dialogs", "print", "update"] }
 craft-nightly = { workspace = true }

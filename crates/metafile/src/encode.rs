@@ -30,7 +30,7 @@ pub(crate) fn write(ops: Vec<scene::Op>, region: Rect, kind: Kind, title: &str, 
         }
         Kind::Emf => {
             let ops: Vec<_> = ops.into_iter().map(|op| convert(op, kind)).collect();
-            write::emf(&ops, region, "VectorCraft", title).ok_or_else(invalid)
+            write::emf(&ops, region, "VectorWaraq", title).ok_or_else(invalid)
         }
         Kind::Wmf => {
             let ops: Vec<_> = ops.into_iter().map(|op| convert(op, kind)).collect();

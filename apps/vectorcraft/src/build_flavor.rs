@@ -1,6 +1,6 @@
 //! Build-time channel is distinct from a launch selector. A runtime environment cannot promote a
 //! stable build, and a nightly build self-isolates into its canonical nightly profile root (or the
-//! profile root supplied by ArtCraft Launcher).
+//! profile root supplied by Waraq Hub).
 
 pub use craft_nightly::BuildFlavor;
 

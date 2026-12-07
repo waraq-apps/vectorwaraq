@@ -1,0 +1,241 @@
+# VectorWaraq: the only workflow of this fork. Tests, then the Windows x64 portable zip, released as
+# v<version>-waraq.<N> (N = one more than the highest published revision of that version) only when
+# every test leg and the build passed. No MSI, no code signing.
+name: Build Windows (VectorWaraq)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [waraq]
+    paths-ignore: ["README.md", "docs/**"]
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CRAFT_FONTS_REF: 16bbfc3d451fad51971ca3f2a28c1e69e279b67c
+
+jobs:
+  tests:
+    name: tests (${{ matrix.leg }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: ui
+            packages: -p vectorcraft-ui-egui
+          - leg: engine
+            packages: -p vectorcraft-engine
+          - leg: rest
+            packages: >-
+              -p vectorcraft -p vectorcraft-cli -p vectorcraft-mcp -p vectorcraft-color
+              -p vectorcraft-format -p vectorcraft-text
+    env:
+      # No debug info or symbols in the test binaries: linking them otherwise exhausts the runner.
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_STRIP: symbols
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+          persist-credentials: false
+      - name: Free disk space and install system libraries
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers libgl1-mesa-dev
+      - name: Add IBM Plex Sans Arabic to the fonts
+        run: bash .github/waraq-fonts.sh craft-fonts
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: vectorwaraq
+          key: ${{ matrix.leg }}
+          cache-on-failure: true
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nextest@0.9.150
+      - name: Tests
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+          WARAQ_RENDER_DIR: ${{ runner.temp }}/renders
+        run: cargo nextest run --locked --no-fail-fast ${{ matrix.packages }}
+      - name: Render the exported SVG in a browser
+        if: ${{ !cancelled() && matrix.leg == 'ui' }}
+        run: |
+          mkdir -p ~/.fonts "$RUNNER_TEMP/renders"
+          cp assets/waraq-fonts/ibm-plex-sans-arabic/*.ttf craft-fonts/fonts/noto-sans-arabic/*.ttf ~/.fonts/
+          fc-cache -f
+          for svg in "$RUNNER_TEMP"/renders/*.svg; do
+            [ -e "$svg" ] || continue
+            name=$(basename "$svg" .svg)
+            google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=640,360 \
+              --screenshot="$RUNNER_TEMP/renders/browser-$name.png" "file://$svg"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.leg == 'ui' }}
+        with:
+          name: arabic-renders
+          path: ${{ runner.temp }}/renders
+          if-no-files-found: warn
+          retention-days: 1
+
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.pack.outputs.name }}
+      tag: ${{ steps.pack.outputs.tag }}
+      sha: ${{ steps.pack.outputs.sha }}
+      size: ${{ steps.pack.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+          persist-credentials: false
+      - name: Add IBM Plex Sans Arabic to the fonts
+        shell: bash
+        run: bash .github/waraq-fonts.sh craft-fonts
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: vectorwaraq
+          cache-on-failure: true
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}\craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+          VECTORCRAFT_BUILD_CHANNEL: stable
+          VECTORCRAFT_REQUIRE_WINRES: "1"
+          VECTORCRAFT_BUILD_SHA: ${{ github.sha }}
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $env:VECTORCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          cargo build --release --locked -p vectorcraft -p vectorcraft-cli --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          $pattern = "^v$([regex]::Escape($Version))-waraq\.(\d+)$"
+          $tags = @(gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if ($LASTEXITCODE -ne 0) { throw 'could not list the releases' }
+          $last = 0
+          foreach ($t in $tags) { if ($t -match $pattern -and [int]$Matches[1] -gt $last) { $last = [int]$Matches[1] } }
+          $Revision = $last + 1
+          $Tag = "v$Version-waraq.$Revision"
+          $Bin = "target\x86_64-pc-windows-msvc\release"
+          # x64, GUI subsystem for the app, console for the CLI.
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
+          }
+          foreach ($check in @(@('vectorcraft.exe', 2), @('vectorcraft-cli.exe', 3))) {
+            $h = Get-PeHeader (Join-Path $Bin $check[0])
+            if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
+            if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
+          }
+          $info = (Get-Item (Join-Path $Bin 'vectorcraft.exe')).VersionInfo
+          Write-Output "ProductName: $($info.ProductName)  Company: $($info.CompanyName)  Copyright: $($info.LegalCopyright)"
+          if ($info.ProductName -ne 'VectorWaraq') { throw "unexpected ProductName $($info.ProductName)" }
+          $Name = "VectorWaraq-$Version-waraq.$Revision-windows-x64-portable"
+          $Dir = Join-Path 'dist' $Name
+          New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+          Copy-Item (Join-Path $Bin 'vectorcraft.exe') (Join-Path $Dir 'VectorWaraq.exe')
+          Copy-Item (Join-Path $Bin 'vectorcraft-cli.exe') (Join-Path $Dir 'vectorwaraq-cli.exe')
+          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md') { Copy-Item $f $Dir }
+          foreach ($ofl in Get-ChildItem -Path 'craft-fonts\fonts\*\OFL.txt') {
+            Copy-Item $ofl.FullName (Join-Path $Dir "OFL-$($ofl.Directory.Name).txt")
+          }
+          Copy-Item assets/icons/LICENSE-lucide.txt $Dir
+          if (Test-Path licenses) { Copy-Item -Recurse licenses $Dir }
+          # portable.txt beside the exe switches on portable mode (its data folder next to it).
+          Copy-Item packaging/windows/portable.txt $Dir
+          $Zip = "dist\$Name.zip"
+          Compress-Archive -Path $Dir -DestinationPath $Zip
+          & (Join-Path $Dir 'vectorwaraq-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'vectorwaraq-cli --version failed' }
+          $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          $Size = (Get-Item $Zip).Length
+          Get-ChildItem $Dir | Format-Table Name, Length
+          Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
+          "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "name=$Name" >> $env:GITHUB_OUTPUT
+          "tag=$Tag" >> $env:GITHUB_OUTPUT
+          "sha=$Sha" >> $env:GITHUB_OUTPUT
+          "size=$Size" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 1
+
+  # Publishes only when the build AND every test leg passed.
+  release:
+    name: GitHub release
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+          TAG: ${{ needs.build.outputs.tag }}
+          SHA256: ${{ needs.build.outputs.sha }}
+          SIZE: ${{ needs.build.outputs.size }}
+        run: |
+          set -euo pipefail
+          zip="dist/$NAME.zip"
+          echo "$SHA256  $zip" | sha256sum -c -
+          {
+            echo "VectorWaraq portable build for Windows x64."
+            echo
+            echo "- File: \`$NAME.zip\` ($SIZE bytes)"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Not code-signed."
+          } > notes.md
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "VectorWaraq $TAG" --notes-file notes.md

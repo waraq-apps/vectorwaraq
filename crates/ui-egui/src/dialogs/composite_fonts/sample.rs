@@ -55,7 +55,7 @@ const PICTURE_KEY: u64 = 0;
 
 /// The name the sample lends the font under, so a name that is empty, being typed or shared with
 /// another font still draws.
-const NAME: &str = "VectorCraft Composite Sample";
+const NAME: &str = "VectorWaraq Composite Sample";
 
 /// A line Show Sample can mark.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -21,9 +21,9 @@ use crate::Result;
 mod bitmaps;
 mod shapes;
 
-const UNSUPPORTED_OBJECTS: &str = "CDR text, blends, contours, brush strokes and other objects VectorCraft doesn't read yet were left out";
+const UNSUPPORTED_OBJECTS: &str = "CDR text, blends, contours, brush strokes and other objects VectorWaraq doesn't read yet were left out";
 const UNSUPPORTED_FILLS: &str = "CDR fountain, pattern, texture and PostScript fills were left out";
-const UNKNOWN_COLORS: &str = "colors in CDR color models VectorCraft doesn't read were opened as black";
+const UNKNOWN_COLORS: &str = "colors in CDR color models VectorWaraq doesn't read were opened as black";
 const SPOT_LOOKS: &str = "CDR library colors that the drawing stores only by number were opened as black spot colors";
 const ARROWHEADS: &str = "CDR outline arrowheads were left out";
 const ENVELOPES: &str = "CDR envelopes were not applied, and the shapes under them keep their outlines";
@@ -42,9 +42,9 @@ const PAGES_CUT: &str = "CDR pages longer than 163,830 pt were opened at that le
 const BITMAPS_CUT: &str = "CDR bitmaps past the import limits, placed outside the document's range or too large to store, were left out";
 
 const CMX_UNSUPPORTED_OBJECTS: &str =
-    "CMX text, images, rectangles, ellipses, clipping paths and other objects VectorCraft doesn't read yet were left out";
+    "CMX text, images, rectangles, ellipses, clipping paths and other objects VectorWaraq doesn't read yet were left out";
 const CMX_UNSUPPORTED_FILLS: &str = "CMX fills other than uniform colors were left out";
-const CMX_UNKNOWN_COLORS: &str = "colors in CMX color models VectorCraft doesn't read were opened as black";
+const CMX_UNKNOWN_COLORS: &str = "colors in CMX color models VectorWaraq doesn't read were opened as black";
 const CMX_SPOT_LOOKS: &str = "CMX library colors that the file stores only by number were opened as black spot colors";
 const CMX_ARROWHEADS: &str = "CMX outline arrowheads were left out";
 const CMX_LENSES: &str = "CMX lenses were not applied";
@@ -110,7 +110,7 @@ pub(super) fn import(bytes: &[u8]) -> Result<(Document, Vec<String>)> {
     let d = craft_cdr::read(bytes, Limits::default()).map_err(|e| match e {
         craft_cdr::Error::Version(v) => {
             let version = v / 100;
-            err(format!("CDR {version} drawings can't be opened: VectorCraft reads versions 1 to 27"))
+            err(format!("CDR {version} drawings can't be opened: VectorWaraq reads versions 1 to 27"))
         }
         why => err(format!("this CDR drawing can't be read ({why})")),
     })?;

@@ -1,5 +1,5 @@
 //! The agent settings of Preferences › AI Integrations, in `agents.json` in the settings folder
-//! (`prefs_dir.rs`). The desktop app writes them when they change (`prefs.agents`); `vectorcraft-cli`
+//! (`prefs_dir.rs`). The desktop app writes them when they change (`prefs.agents`); `vectorwaraq-cli`
 //! (which shares this file) reads them on every tool call of plain `mcp`, for the closed-app choice
 //! and the agent folders.
 
@@ -39,8 +39,8 @@ pub fn read_settings(dir: &Path) -> AgentSettings {
 }
 
 /// Saves `settings` in `dir` (created when missing), replacing the file in one step, so a
-/// `vectorcraft-cli mcp` reading it at the same time sees the old or the new settings, never half.
-// The desktop writes the settings; `vectorcraft-cli` includes this file and only reads them.
+/// `vectorwaraq-cli mcp` reading it at the same time sees the old or the new settings, never half.
+// The desktop writes the settings; `vectorwaraq-cli` includes this file and only reads them.
 #[allow(dead_code)]
 pub fn write_settings(dir: &Path, settings: &AgentSettings) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;

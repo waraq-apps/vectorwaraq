@@ -1622,7 +1622,7 @@ mod portable {
                         if self.logged.swap(true, Ordering::Relaxed) {
                             log::debug!("the system clipboard is still unavailable ({why}); next try in {wait:?}");
                         } else {
-                            log::warn!("the system clipboard is unavailable ({why}): Copy and Paste stay inside VectorCraft");
+                            log::warn!("the system clipboard is unavailable ({why}): Copy and Paste stay inside VectorWaraq");
                         }
                         self.failed = Some(Failed { at: now, wait });
                     }
@@ -3940,7 +3940,7 @@ mod tests {
     use super::*;
 
     fn dir(name: &str) -> tempfile::TempDir {
-        tempfile::Builder::new().prefix(&format!("vectorcraft-clipboard-{name}-")).tempdir().unwrap()
+        tempfile::Builder::new().prefix(&format!("vectorwaraq-clipboard-{name}-")).tempdir().unwrap()
     }
 
     #[test]

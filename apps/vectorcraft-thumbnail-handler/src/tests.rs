@@ -42,12 +42,12 @@ fn the_class_id_string_and_number_are_the_same_id() {
 
 #[test]
 fn registration_names_the_dll_and_the_handler_of_every_extension() {
-    let values = registry_values("C:\\Program Files\\VectorCraft\\vectorcraft_thumbnail_handler.dll");
+    let values = registry_values("C:\\Program Files\\VectorWaraq\\vectorcraft_thumbnail_handler.dll");
     let class = format!("CLSID\\{CLSID}");
     let server = format!("{class}\\InprocServer32");
     let want = vec![
         RegistryValue { key: class, name: None, data: DESCRIPTION.into() },
-        RegistryValue { key: server.clone(), name: None, data: "C:\\Program Files\\VectorCraft\\vectorcraft_thumbnail_handler.dll".into() },
+        RegistryValue { key: server.clone(), name: None, data: "C:\\Program Files\\VectorWaraq\\vectorcraft_thumbnail_handler.dll".into() },
         RegistryValue { key: server, name: Some("ThreadingModel"), data: "Apartment".into() },
         RegistryValue { key: format!(".vectorcraft\\ShellEx\\{THUMBNAIL_SHELL_EX}"), name: None, data: CLSID.into() },
         RegistryValue { key: format!(".drawcraft\\ShellEx\\{THUMBNAIL_SHELL_EX}"), name: None, data: CLSID.into() },

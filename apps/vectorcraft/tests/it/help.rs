@@ -1,4 +1,4 @@
-//! `vectorcraft --help` prints the usage and exits before the app starts (#2110): run from a
+//! `VectorWaraq --help` prints the usage and exits before the app starts (#2110): run from a
 //! terminal, SSH or an agent's shell it used to open the window (or hang without a display).
 
 use std::process::{Command, Output, Stdio};
@@ -27,7 +27,7 @@ fn prints_usage(args: &[&str], env: &[(&str, &str)]) {
     let stdout = String::from_utf8(out.stdout).unwrap();
     assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
     assert!(out.stderr.is_empty(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
-    assert!(stdout.starts_with("Usage: vectorcraft "), "{args:?}: {stdout}");
+    assert!(stdout.starts_with("Usage: VectorWaraq "), "{args:?}: {stdout}");
     for flag in [
         "--control",
         "--automation-read-root",
@@ -42,7 +42,7 @@ fn prints_usage(args: &[&str], env: &[(&str, &str)]) {
         assert!(stdout.contains(flag), "{args:?}: usage doesn't mention {flag}: {stdout}");
     }
     // Headless work is the CLI's: the usage says where to go.
-    assert!(stdout.contains("vectorcraft-cli"), "{args:?}: {stdout}");
+    assert!(stdout.contains("vectorwaraq-cli"), "{args:?}: {stdout}");
 }
 
 #[test]
@@ -69,7 +69,7 @@ fn a_bad_presentation_variable_is_an_error_unless_help_or_its_flag_is_given() {
     ] {
         let out = run(&[], &[(var, value)]);
         assert!(!out.status.success(), "{var}");
-        assert_eq!(String::from_utf8(out.stderr).unwrap(), format!("vectorcraft: {var} {need}\n"));
+        assert_eq!(String::from_utf8(out.stderr).unwrap(), format!("VectorWaraq: {var} {need}\n"));
         prints_usage(&["--help"], &[(var, value)]);
     }
     for (args, env) in [
@@ -82,7 +82,7 @@ fn a_bad_presentation_variable_is_an_error_unless_help_or_its_flag_is_given() {
     }
     let out = run(&["--frame-latency", "4"], &[]);
     assert!(!out.status.success());
-    assert_eq!(String::from_utf8(out.stderr).unwrap(), "vectorcraft: --frame-latency needs 1, 2 or 3 frames, not `4`\n");
+    assert_eq!(String::from_utf8(out.stderr).unwrap(), "VectorWaraq: --frame-latency needs 1, 2 or 3 frames, not `4`\n");
 }
 
 /// An option the app doesn't know (a typo of `--safe-mode`) is an error, not a file to open with
@@ -97,7 +97,7 @@ fn an_unknown_option_is_an_error_and_not_a_file() {
         let unknown = args.iter().find(|a| a.starts_with('-')).unwrap();
         assert_eq!(
             stderr,
-            format!("vectorcraft: unknown option {unknown}; see vectorcraft --help, or put -- before a file whose name starts with '-'\n"),
+            format!("VectorWaraq: unknown option {unknown}; see VectorWaraq --help, or put -- before a file whose name starts with '-'\n"),
             "{args:?}"
         );
     }

@@ -108,7 +108,7 @@ pub fn backend() -> Option<Arc<dyn Backend>> {
 }
 
 /// Use the Craft apps' shared font store for packs, as an agent's store (it can't turn downloads
-/// on): the desktop app and `vectorcraft-cli` call it at startup. Without a per-user folder there
+/// on): the desktop app and `vectorwaraq-cli` call it at startup. Without a per-user folder there
 /// are no packs.
 pub fn use_font_store() {
     let env = craft_font_catalog::FontEnv::from_process();
@@ -165,14 +165,14 @@ fn no_backend() -> String {
 }
 
 fn downloads_off() -> String {
-    "downloading is turned off; only the person using a Craft app can turn it on, by installing a Language pack there".into()
+    "downloading is turned off; only the person using the app can turn it on, by installing a Language pack there".into()
 }
 
 fn not_allowed() -> String {
     "only the person using the app can turn on downloading, with their own click".into()
 }
 
-/// Turns the font store's downloading on, for every Craft app. The app calls it only for the
+/// Turns the font store's downloading on, for every Waraq app. The app calls it only for the
 /// person's own click on Install or Refresh (never for input the control channel injected), and no
 /// command calls it (RFC-0011): an agent can install once the person has turned it on.
 pub fn enable_downloads() -> Result<(), String> {

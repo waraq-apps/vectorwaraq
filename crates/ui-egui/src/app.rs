@@ -334,7 +334,7 @@ impl VectorcraftApp {
         self
     }
 
-    /// Lets agents into this window while the ArtCraft Launcher's switch names VectorCraft
+    /// Lets agents into this window while the Waraq Hub's switch names VectorCraft
     /// ([`crate::agents`]): their requests, the input they inject and the saves they start read and
     /// write only inside the agent folders, as with [`Self::with_automation_roots`].
     #[cfg(not(target_arch = "wasm32"))]

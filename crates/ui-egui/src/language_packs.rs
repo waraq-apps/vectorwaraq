@@ -5,7 +5,7 @@
 //! `proof.packs {refresh}`, as an agent's would.
 //!
 //! The one step no command takes is turning on the font store's downloading (RFC-0011): the person's own click on
-//! Install, Get Language Pack or Refresh List is their consent, and it turns downloading on for every Craft app. A
+//! Install, Get Language Pack or Refresh List is their consent, and it turns downloading on for every Waraq app. A
 //! click the control channel injected never does; an agent can install once the person has turned it on.
 //!
 //! The web build has no font store yet (storytold/craft-libs#745): the page says so and the bar never shows.
@@ -44,7 +44,7 @@ pub(crate) fn bar(_app: &mut VectorcraftApp, _ui: &mut Ui, _area: egui::Rect) {}
 /// with Remove, and the packs of the list with Install, each with its progress or its last failure.
 pub(crate) fn page(app: &mut VectorcraftApp, ui: &mut Ui) {
     Stack::new().show(ui, |ui, _| {
-        Text::new(tl!("Language packs add spelling and hyphenation for languages other than English. They are shared with the other Craft apps."))
+        Text::new(tl!("Language packs add spelling and hyphenation for languages other than English. They are shared with the other Waraq apps."))
             .show(ui);
         #[cfg(target_arch = "wasm32")]
         {

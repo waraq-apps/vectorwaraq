@@ -11,7 +11,10 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.vectorcraft.png")),
-    accent: Some([0xe8, 0x57, 0x3f]),
+    accent: Some([0x6b, 0x8e, 0x23]),
+    name: "VectorWaraq",
+    repo: "waraq-apps/vectorwaraq",
+    developer: "Waraq",
     ..craft::update::suite::VECTORCRAFT
 };
 
@@ -24,7 +27,7 @@ macro_rules! tl {
 }
 
 pub mod addons;
-/// Agents in the open window through the ArtCraft Launcher's switch (desktop).
+/// Agents in the open window through the Waraq Hub's switch (desktop).
 #[cfg(not(target_arch = "wasm32"))]
 pub mod agents;
 pub mod background;
@@ -366,7 +369,7 @@ pub struct VectorcraftApp {
     /// until the session lets them go, the one that delivers them included, is confined to the automation roots as well
     /// ([`Self::ui`]).
     confined_drop: Option<Arc<craft::ui::runtime::drag::OsFiles>>,
-    /// The agents link while the ArtCraft Launcher's switch may let agents in ([`Self::with_agents`]).
+    /// The agents link while the Waraq Hub's switch may let agents in ([`Self::with_agents`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) agents: Option<Box<agents::Agents>>,
     /// The plug-in install the approval dialog asks about, kept out of the dialog's fields, which

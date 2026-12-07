@@ -2309,7 +2309,7 @@ mod tests {
             (r#"{"path":["File"]}"#, "`menu.path` must be one of"),
             (r#"{"path":["Help"]}"#, "`menu.path` must be one of"),
             (r#"{"path":["Window"]}"#, "`menu.path` must be one of"),
-            (r#"{"path":["VectorCraft"]}"#, "`menu.path` must be one of"),
+            (r#"{"path":["VectorWaraq"]}"#, "`menu.path` must be one of"),
             (r#"{"path":["Edit","Preferences"]}"#, "`menu.path` must be one of"),
             (r#"{"path":["Object","Plug-ins"]}"#, "`menu.path` must be one of"),
             (r#"{"path":["select"]}"#, "`menu.path` must be one of"),

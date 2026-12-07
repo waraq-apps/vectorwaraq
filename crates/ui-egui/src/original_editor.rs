@@ -133,9 +133,9 @@ pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui, enabled: bool) {
     Row::new().wrap(true).show(ui, |ui, _| {
         Text::new(tl!("Edit Original with:")).show(ui);
         let name = chosen.as_deref().and_then(|p| Path::new(p).file_name());
-        Text::new(name.map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "PhotoCraft".into())).show(ui);
+        Text::new(name.map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "PhotoWaraq".into())).show(ui);
         choose = Button::new(tl!("Choose…")).enabled(enabled).show(ui).clicked();
-        default = chosen.is_some() && Button::new("PhotoCraft").enabled(enabled).show(ui).clicked();
+        default = chosen.is_some() && Button::new("PhotoWaraq").enabled(enabled).show(ui).clicked();
     });
     if choose && let Err(e) = pick(app) {
         app.status(e);

@@ -1,5 +1,5 @@
 //! Where VectorCraft keeps its settings (`config.toml`, see `prefs.rs`), and next to it folders of the user's own
-//! (Swatches, Graphic Styles, Fonts, Data Recovery, logs). The desktop app and `vectorcraft-cli`
+//! (Swatches, Graphic Styles, Fonts, Data Recovery, logs). The desktop app and `vectorwaraq-cli`
 //! (which shares this file) read the same Fonts folder.
 
 use std::path::PathBuf;

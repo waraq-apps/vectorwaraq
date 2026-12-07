@@ -78,3 +78,4 @@ pub(crate) fn regional_text(text: &str) -> String {
     let mark = decimal.strip_prefix('0').unwrap().strip_suffix('1').unwrap();
     text.replace('.', mark)
 }
+mod waraq_arabic;

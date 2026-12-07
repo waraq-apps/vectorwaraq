@@ -736,7 +736,7 @@ fn listed(prompt: StandardPrompt, r: &Value) -> StandardPrompt {
     if lines.is_empty() {
         return prompt;
     }
-    prompt.paragraph(tl!("VectorCraft read this script without running it.")).lines(lines.into_iter().map(Into::into))
+    prompt.paragraph(tl!("VectorWaraq read this script without running it.")).lines(lines.into_iter().map(Into::into))
 }
 
 fn growth_question() -> GrowthQuestion {

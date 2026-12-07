@@ -696,7 +696,7 @@ mod win {
     }
 
     /// The window property that holds the window procedure [`wnd_proc`] passes messages on to.
-    const PREV_PROC: PCWSTR = w!("VectorCraft.Wintab.PrevProc");
+    const PREV_PROC: PCWSTR = w!("VectorWaraq.Wintab.PrevProc");
 
     /// Notes `what` for the next [`State::take_notices`] when it is a notice about contexts.
     fn note(what: Message) {

@@ -75,7 +75,7 @@ fn publish(dir: &Path, port: u16) {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&token_file, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    write_connection(dir, &Connection::new(port, token_file, "VectorCraft test")).unwrap();
+    write_connection(dir, &Connection::new(port, token_file, "VectorWaraq test")).unwrap();
 }
 
 /// A port nothing listens on.

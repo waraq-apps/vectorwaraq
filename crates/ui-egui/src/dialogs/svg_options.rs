@@ -31,7 +31,7 @@ pub const BROWSER: &str = "file.export.svg.browser";
 pub(super) const BROWSER_ACTION: &str = "browser";
 
 /// The folder in the system's temporary folder that Show in Browser's previews go to.
-const PREVIEW_ROOT: &str = "VectorCraft SVG Preview";
+const PREVIEW_ROOT: &str = "VectorWaraq SVG Preview";
 
 /// The longest code text the code view shows.
 const MAX_CODE: usize = 200_000;
@@ -647,7 +647,7 @@ mod tests {
         let web = super::super::preview_folders::preview_folder_in(&tmp, std::time::Duration::from_secs(3600)).unwrap();
         let old = super::super::preview_folders::preview_folder_under(&tmp, PREVIEW_ROOT, std::time::Duration::from_secs(3600)).unwrap();
         let new = super::super::preview_folders::preview_folder_under(&tmp, PREVIEW_ROOT, std::time::Duration::ZERO).unwrap();
-        assert!(new.contains("/VectorCraft SVG Preview/"), "{new}");
+        assert!(new.contains("/VectorWaraq SVG Preview/"), "{new}");
         assert!(std::path::Path::new(&web).is_dir(), "Save for Web's preview is kept");
         assert!(!std::path::Path::new(&old).exists(), "the old SVG preview is removed");
         assert!(std::path::Path::new(&new).is_dir());

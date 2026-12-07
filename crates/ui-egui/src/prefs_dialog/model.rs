@@ -37,7 +37,7 @@ const RESET_WARNINGS_KEY: &str = "resetWarningDialogs";
 pub(super) const AGENTS_KEY: &str = "integrations";
 
 /// Preferences › AI Integrations: with the suite's `AI-MCP` flag, the framework's Agents page over the agent settings
-/// in the draft (the ArtCraft Launcher's switch decides; the page has none of its own); without it, a line that says
+/// in the draft (the Waraq Hub's switch decides; the page has none of its own); without it, a line that says
 /// so, as VectorCraft had no agent settings before the switch. Returns whether the draft changed.
 #[cfg(not(target_arch = "wasm32"))]
 fn agents_page(live: &mut Live<'_>, ui: &mut egui::Ui) -> bool {
@@ -46,7 +46,7 @@ fn agents_page(live: &mut Live<'_>, ui: &mut egui::Ui) -> bool {
     let Some((status, mcp_flag)) = crate::agents::page_state(live.app) else { return false };
     if !mcp_flag {
         Text::new(tl!(
-            "Agents use VectorCraft without a window. The ArtCraft Launcher's Settings › AI agents switch lets them into the open window once the suite's AI-MCP flag is on."
+            "Agents use VectorWaraq without a window."
         ))
         .shade(Shade::Muted)
         .show(ui);
@@ -97,7 +97,7 @@ fn counted(unit: &str) -> Option<UnitKind> {
 
 /// The note under a setting the desktop app reads once, when it starts.
 fn applies_at_start() -> String {
-    tl!("Applies the next time VectorCraft starts.").to_string()
+    tl!("Applies the next time VectorWaraq starts.").to_string()
 }
 
 /// The groups of a page, one per run of equal sections.
@@ -189,7 +189,7 @@ impl Live<'_> {
                 if APP_TITLE_BAR_SHOWN && self.app.desktop_keeps_frame && !from_env && !self.bool_of("appTitleBar") {
                     notes.push(
                         tl!(
-                            "This desktop draws the window's title bar with this option on or off while VectorCraft Title Bar on Every Desktop is off."
+                            "This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off."
                         )
                         .to_string(),
                     );
@@ -295,7 +295,7 @@ impl Live<'_> {
         for sp in PREF_SPECS.iter().filter(|s| s.category == cat) {
             groups.add(sp.section, self.spec_row(sp));
             if sp.key == "editOriginalSystemDefaults" {
-                groups.add(sp.section, self.row("editOriginal", "", "Edit Original with PhotoCraft", RowKind::Custom));
+                groups.add(sp.section, self.row("editOriginal", "", "Edit Original with PhotoWaraq", RowKind::Custom));
             }
             if sp.key == "showExternalScriptWarning" {
                 let english = "Script File Access revoke read write file folder";
@@ -392,7 +392,7 @@ impl PreferencesModel for Live<'_> {
         #[cfg(not(target_arch = "wasm32"))]
         if self.app.agents.is_some() {
             use crate::agents::PAGE_TITLE;
-            let keywords = "agents AI MCP ArtCraft Launcher control port folders";
+            let keywords = "agents AI MCP Waraq Hub control port folders";
             pages.push(PageSpec::custom(PAGE_TITLE, tl!(PAGE_TITLE)).keywords(keywords).resettable(false));
         }
         pages
@@ -527,7 +527,7 @@ impl PreferencesDraft for Live<'_> {
             edited.iter().filter(|(k, _)| !k.starts_with("__") && *k != AGENTS_KEY).map(|(k, v)| (k.clone(), v.clone())).collect();
         let touch_ws = values.get("touchWorkspace").and_then(Value::as_bool);
         let document_units = self.w.reset_units.as_deref().is_none_or(|u| values.get("unitsGeneral").and_then(Value::as_str) != Some(u));
-        // The agent settings are saved where `vectorcraft-cli mcp` reads them, not with the preferences: only the
+        // The agent settings are saved where `vectorwaraq-cli mcp` reads them, not with the preferences: only the
         // fields changed in the window, so one `prefs.agents` changed while it is open keeps its new value. First,
         // so a refused agent setting leaves the preferences unapplied too.
         if let Some(agents) = edited.get(AGENTS_KEY).and_then(Value::as_object) {

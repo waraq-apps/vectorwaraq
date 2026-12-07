@@ -1967,7 +1967,7 @@ fn script_files_write_only_inside_the_automation_write_roots() {
 #[test]
 fn script_temporary_folder_is_checked_by_its_own_name() {
     let base = folder("tempname");
-    let named = std::env::temp_dir().join("VectorCraft Script");
+    let named = std::env::temp_dir().join("VectorWaraq Script");
     let made = std::fs::create_dir(&named).is_ok();
     let roots = AutomationRoots::new(&[&base], &[&named]).unwrap();
     let mut s = with_data(&base);

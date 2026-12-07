@@ -116,12 +116,12 @@ fn setup_json(setup: &ProofSetup) -> serde_json::Map<String, Value> {
 pub fn parse(bytes: &[u8]) -> std::result::Result<ProofSetup, String> {
     let v: Value = serde_json::from_slice(bytes).map_err(|e| format!("not a proof setup file: {e}"))?;
     if v.get("format").and_then(Value::as_str) != Some(FORMAT) {
-        return Err("not a VectorCraft proof setup file".into());
+        return Err("not a VectorWaraq proof setup file".into());
     }
     match v.get("version").and_then(Value::as_u64) {
         Some(VERSION) => {}
-        Some(n) if n > VERSION => return Err(format!("the file is version {n}, made by a newer VectorCraft")),
-        _ => return Err("the file has no version VectorCraft reads".into()),
+        Some(n) if n > VERSION => return Err(format!("the file is version {n}, made by a newer VectorWaraq")),
+        _ => return Err("the file has no version VectorWaraq reads".into()),
     }
     let text = |key: &str| v.get(key).and_then(Value::as_str);
     let target = text("target").ok_or("the file names no device to simulate")?;

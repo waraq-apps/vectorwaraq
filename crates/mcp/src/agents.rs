@@ -1,12 +1,12 @@
-//! Agents in the open window: the CLI's side of the ArtCraft Launcher's switch.
+//! Agents in the open window: the CLI's side of the Waraq Hub's switch.
 //!
 //! While the launcher's *Settings › AI agents* switch names VectorCraft (behind the suite's `AI-MCP`
 //! flag), the desktop app serves its control channel on loopback and publishes where in its
 //! settings folder (`craft::automation::agents::AgentLink`, `vectorcraft_ui_egui::agents`). Plain
-//! `vectorcraft-cli mcp` reads that file on every tool call ([`LiveBackend`], over the shared
+//! `vectorwaraq-cli mcp` reads that file on every tool call ([`LiveBackend`], over the shared
 //! `craft::automation::agents::Live`), so an MCP client's configuration holds no port and no token,
 //! and the app may start, quit or move to another port while the client stays connected. Adding
-//! VectorCraft to MCP clients is the launcher's job (one entry for every Craft app); VectorCraft
+//! VectorCraft to MCP clients is the launcher's job (one entry for every Waraq app); VectorCraft
 //! writes no client configuration.
 //!
 //! What is VectorCraft's here: its launcher id, its window client ([`Window`], which makes the app
@@ -32,16 +32,16 @@ use vectorcraft_engine::file_access::{Access, AutomationRoots};
 use crate::backend::Backend;
 use crate::headless::Headless;
 
-/// The id the ArtCraft Launcher's app list names VectorCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "vectorcraft";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/VectorCraft`).
-pub const APP_NAME: &str = "VectorCraft";
+/// The id the Waraq Hub's app list names VectorCraft by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "vectorwaraq";
+/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/VectorCraft`).
+pub const APP_NAME: &str = "VectorWaraq";
 /// The desktop app's file name beside the CLI (without `.exe`).
-pub const APP_EXE: &str = "vectorcraft";
+pub const APP_EXE: &str = "VectorWaraq";
 /// The method the `agent_folders` tool calls: the folders this session's file commands may use.
 pub const FOLDERS_METHOD: &str = "agent.folders";
 /// What a tool that needs the window says in a session without one.
-pub const NEEDS_WINDOW: &str = "needs the open VectorCraft window: open VectorCraft with AI agents on (ArtCraft Launcher › Settings › AI agents) and run `vectorcraft-cli mcp` without --headless";
+pub const NEEDS_WINDOW: &str = "needs the open VectorWaraq window: open VectorWaraq with AI agents on and run `vectorwaraq-cli mcp` without --headless";
 
 /// Whether the person lets agents use VectorCraft now: with the suite's `AI-MCP` flag, the
 /// launcher's switch. VectorCraft had no agent consent of its own before the switch, so without
@@ -123,11 +123,11 @@ impl Window {
             return Err(format!("{} answered the challenge without a proof; the agent token was not used", self.addr));
         };
         if !security::proof_matches(&self.token, ProofRole::Server, &client_nonce, &server_nonce, &server_proof) {
-            return Err(format!("{} could not prove it holds VectorCraft's agent token; nothing was sent to it", self.addr));
+            return Err(format!("{} could not prove it holds VectorWaraq's agent token; nothing was sent to it", self.addr));
         }
         let proof = security::handshake_proof(&self.token, ProofRole::Client, &client_nonce, &server_nonce).map_err(|e| e.to_string())?;
         round_trip(&mut conn, 0, security::AUTH_METHOD, json!({"proof": proof}), false)?
-            .map_err(|e| format!("VectorCraft refused the agent token: {e}"))?;
+            .map_err(|e| format!("VectorWaraq refused the agent token: {e}"))?;
         self.conn = Some(conn);
         Ok(())
     }
@@ -191,7 +191,7 @@ fn read_line(reader: &mut BufReader<TcpStream>, deadline: Instant, cancellable: 
 impl Backend for Window {
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         if self.conn.is_none() {
-            self.connect().map_err(|e| format!("the VectorCraft window is not reachable: {e}; `{method}`: nothing was sent"))?;
+            self.connect().map_err(|e| format!("the VectorWaraq window is not reachable: {e}; `{method}`: nothing was sent"))?;
         }
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1).max(1);
@@ -204,10 +204,10 @@ impl Backend for Window {
                 self.conn = None;
                 if e == "cancelled" {
                     return Err(format!(
-                        "the VectorCraft window: `{method}` cancelled; the app may still finish what it was asked, which can't be stopped from here"
+                        "the VectorWaraq window: `{method}` cancelled; the app may still finish what it was asked, which can't be stopped from here"
                     ));
                 }
-                Err(format!("lost the connection to the VectorCraft window ({e}); `{method}` may or may not have run: inspect state before retrying"))
+                Err(format!("lost the connection to the VectorWaraq window ({e}); `{method}` may or may not have run: inspect state before retrying"))
             }
         }
     }
@@ -217,7 +217,7 @@ impl Backend for Window {
     }
 
     fn describe(&self) -> String {
-        format!("the open VectorCraft window ({})", self.addr)
+        format!("the open VectorWaraq window ({})", self.addr)
     }
 }
 
@@ -230,7 +230,7 @@ type SharedHeadless = Rc<RefCell<Headless>>;
 /// Makes each new headless session (the CLI attaches the user's stores) from its automation roots.
 pub type HeadlessMaker = Box<dyn Fn(Option<Arc<AutomationRoots>>) -> Headless + Send + Sync>;
 
-/// What plain `vectorcraft-cli mcp` needs to find the window.
+/// What plain `vectorwaraq-cli mcp` needs to find the window.
 pub struct LiveConfig {
     /// The app's settings folder: connection file, token file and agent settings.
     pub config_dir: PathBuf,
@@ -265,13 +265,14 @@ impl LiveConfig {
             launch: None,
             launch_timeout: shared::LAUNCH_TIMEOUT,
             allowed: allowed_now,
-            default_folder: craft::control::agents::default_folder(APP_NAME),
+            default_folder: craft::control::agents::default_folder(APP_NAME)
+                .and_then(|p| Some(p.parent()?.parent()?.parent()?.join("Waraq").join("Agents").join(APP_NAME))),
             headless: Box::new(|roots| Headless::with_document().with_automation_roots(roots)),
         }
     }
 }
 
-/// Plain `vectorcraft-cli mcp`: every call goes to the open window while the person lets agents
+/// Plain `vectorwaraq-cli mcp`: every call goes to the open window while the person lets agents
 /// use it, otherwise to a headless session; a closed app follows the closed-app choice. The lookup
 /// is the shared `craft::automation::agents::Live`; a session that went headless stays headless.
 pub struct LiveBackend {
@@ -351,7 +352,7 @@ impl Backend for LiveBackend {
     }
 
     fn describe(&self) -> String {
-        "the open VectorCraft window while AI agents may use it (ArtCraft Launcher › Settings › AI agents), otherwise a session without a window"
+        "the open VectorWaraq window while AI agents may use it, otherwise a session without a window"
             .into()
     }
 }

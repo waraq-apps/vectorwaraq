@@ -9,7 +9,7 @@ use craft_nightly::AppProfileSpec;
 
 use crate::prefs_dir::profile::{PORTABLE_DATA_DIR, PORTABLE_MARKERS};
 
-const STABLE_DIR_NAMES: [&str; 2] = ["VectorCraft", "vectorcraft"];
+const STABLE_DIR_NAMES: [&str; 2] = ["VectorWaraq", "vectorcraft"];
 
 const FORBIDDEN_ENV_VARS: [&str; 2] = ["VECTORCRAFT_CONFIG_DIR", "VECTORCRAFT_NO_PREFS"];
 
@@ -69,11 +69,11 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>, exe: Optio
     #[cfg(target_os = "windows")]
     {
         if let Some(local) = non_empty_abs(&env, "LOCALAPPDATA") {
-            roots.push(local.join("Programs").join("ArtCraft").join("VectorCraft"));
+            roots.push(local.join("Programs").join("ArtCraft").join("VectorWaraq"));
         }
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs(&env, key) {
-                roots.push(base.join("ArtCraft").join("VectorCraft"));
+                roots.push(base.join("ArtCraft").join("VectorWaraq"));
             }
         }
     }
@@ -94,9 +94,9 @@ fn extra_forbidden_roots_with(env: impl Fn(&str) -> Option<OsString>, exe: Optio
             let library = home.join("Library");
             roots.push(library.join("Preferences").join(format!("{}.plist", vectorcraft_ui_egui::os_window::APP_ID)));
             roots.push(library.join("Saved Application State").join(format!("{}.savedState", vectorcraft_ui_egui::os_window::APP_ID)));
-            roots.push(home.join("Applications").join("VectorCraft.app"));
+            roots.push(home.join("Applications").join("VectorWaraq.app"));
         }
-        roots.push(PathBuf::from("/Applications/VectorCraft.app"));
+        roots.push(PathBuf::from("/Applications/VectorWaraq.app"));
     }
 
     if let Some(exe) = exe {
@@ -129,7 +129,7 @@ mod tests {
     fn spec_preserves_vectorcraft_invariants() {
         let spec = app_profile_spec();
         assert_eq!(spec.app_id, "vectorcraft");
-        assert_eq!(spec.display_name, "VectorCraft");
+        assert_eq!(spec.display_name, "VectorWaraq");
         assert_eq!(spec.stable_dir_names, &STABLE_DIR_NAMES);
         assert_eq!(spec.stable_package_id, "ai.storyteller.vectorcraft");
         assert_eq!(spec.nightly_package_id, "ai.storyteller.vectorcraft.nightly");
@@ -155,8 +155,8 @@ mod tests {
 
         #[cfg(target_os = "windows")]
         {
-            assert!(roots.contains(&home.join("Programs").join("ArtCraft").join("VectorCraft")));
-            assert!(roots.contains(&home.join("ArtCraft").join("VectorCraft")));
+            assert!(roots.contains(&home.join("Programs").join("ArtCraft").join("VectorWaraq")));
+            assert!(roots.contains(&home.join("ArtCraft").join("VectorWaraq")));
         }
         #[cfg(all(unix, not(target_os = "macos")))]
         {
@@ -169,8 +169,8 @@ mod tests {
         {
             assert!(roots.contains(&home.join("Library/Preferences/ai.storyteller.vectorcraft.plist")));
             assert!(roots.contains(&home.join("Library/Saved Application State/ai.storyteller.vectorcraft.savedState")));
-            assert!(roots.contains(&home.join("Applications/VectorCraft.app")));
-            assert!(roots.contains(&PathBuf::from("/Applications/VectorCraft.app")));
+            assert!(roots.contains(&home.join("Applications/VectorWaraq.app")));
+            assert!(roots.contains(&PathBuf::from("/Applications/VectorWaraq.app")));
         }
     }
 

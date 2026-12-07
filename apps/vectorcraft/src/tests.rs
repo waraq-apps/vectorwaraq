@@ -28,9 +28,9 @@ fn help_links_open_through_the_main_windows_link_opener() {
     let mut app = VectorcraftApp::new(Session::new(), Services::default());
     frames.idle(2, |ui| app.tick(ui.ctx()));
 
-    app.open_link("help.discord");
+    app.open_link("help.website");
     frames.idle(2, |ui| app.tick(ui.ctx()));
-    assert_eq!(*opened.lock().unwrap(), ["https://discord.gg/artcraft"], "the opener gets the link once");
+    assert_eq!(*opened.lock().unwrap(), ["https://waraqapps.com"], "the opener gets the link once");
     assert!(frames.opened().is_empty(), "the integration is not asked to open it too");
 }
 
@@ -182,7 +182,7 @@ fn the_macos_bundle_opens_every_readable_format() {
     assert!(!plist.contains("<key>NSDocumentClass</key>"), "not an NSDocument app: AppKit would refuse the files");
     let types = plist.matches("<key>CFBundleTypeName</key>").count();
     assert!(types > 1 && plist.matches("<key>LSHandlerRank</key>").count() == types, "every document type has a rank");
-    assert_eq!(plist.matches("<string>Owner</string>").count(), 2, "only VectorCraft documents and templates are owned");
+    assert_eq!(plist.matches("<string>Owner</string>").count(), 2, "only VectorWaraq documents and templates are owned");
 }
 
 /// The MIME types a Linux desktop gives each extension in `OPEN_EXTS` but `UNASSOCIATED_EXTS`

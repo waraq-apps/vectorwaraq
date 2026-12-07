@@ -2,7 +2,7 @@
 //! with recorded consent) and the AI models that helped. The tables are baked into the binary by
 //! build.rs from contributors/contributors.json; nothing is read at run time.
 
-use craft::ui::patterns::form_dialogs::{self as about, AboutInfo, AboutLink, Credits, HostedAbout, ModelCredit};
+use craft::ui::patterns::form_dialogs::{AboutInfo, AboutLink, Credits, HostedAbout};
 
 use crate::VectorcraftApp;
 
@@ -32,57 +32,33 @@ pub struct Model {
     pub lines_deleted: u64,
 }
 
-include!(concat!(env!("OUT_DIR"), "/credits.rs"));
-
-/// The baked tables as the About dialog's credits.
-pub fn credits() -> Credits {
-    let contributors: Vec<about::Contributor> = CONTRIBUTORS
-        .iter()
-        .map(|c| {
-            let mut row = about::Contributor::new(c.login)
-                .profile(format!("https://github.com/{}", c.login))
-                .counts(c.prs, c.commits)
-                .lines(c.lines_added, c.lines_deleted)
-                .binary(c.binary_added, c.binary_deleted)
-                .active(c.first_commit, c.last_commit);
-            if let Some(name) = c.display_name {
-                row = row.display_name(name);
-            }
-            if let Some(name) = c.real_name {
-                row = row.real_name(name);
-            }
-            row
-        })
-        .collect();
-    let models: Vec<ModelCredit> =
-        MODELS.iter().map(|m| ModelCredit::new(m.company, m.model, m.version).work(m.commits, m.lines_added, m.lines_deleted)).collect();
-    Credits::new(contributors, models, TOTAL_COMMITS)
+#[allow(dead_code)]
+mod baked {
+    use super::{Contributor, Model};
+    include!(concat!(env!("OUT_DIR"), "/credits.rs"));
 }
+#[cfg(test)]
+use baked::CONTRIBUTORS;
 
-/// The URL of the community Discord, or empty when the command gives none.
-pub(crate) fn discord_url(app: &mut VectorcraftApp) -> String {
-    let reply = app.session.execute("help.discord", &serde_json::json!({})).unwrap_or_default();
-    reply["url"].as_str().unwrap_or_default().to_string()
+/// The About dialog's credits: VectorWaraq lists none; the licences are in the files beside the program.
+pub fn credits() -> Credits {
+    Credits::new(Vec::new(), Vec::new(), 0)
 }
 
 /// The About tab's contents.
 pub fn about_info(app: &mut VectorcraftApp) -> AboutInfo {
-    let discord = discord_url(app);
     let links = crate::community::link_urls(app).map(|(label, url)| AboutLink::new(tl!(label), url));
     let mut built_with =
-        tl!("Part of ArtCraft. MIT OR Apache-2.0. Fonts: Source Sans 3, Inter, JetBrains Mono (OFL). Icons: Lucide (ISC) + VectorCraft.").to_string();
+        tl!("MIT OR Apache-2.0. Fonts: Source Sans 3, Inter, IBM Plex Sans Arabic, JetBrains Mono (OFL). Icons: Lucide (ISC).").to_string();
     // The GPU the window renders with, for bug reports (Preferences › Performance picks it).
     if let Some(adapter) = &app.graphics_adapter {
         built_with.push('\n');
         built_with.push_str(&crate::i18n::fmt(tl!("Graphics: {adapter}"), &[("adapter", adapter.as_str())]));
     }
-    let mut info = AboutInfo::new(crate::os_window::name(), tl!("Open-source vector illustration in pure Rust."), crate::os_window::version())
+    let info = AboutInfo::new(crate::os_window::name(), tl!("Open-source vector illustration in pure Rust."), crate::os_window::version())
         .links(links)
         .built_with(built_with)
         .icon(crate::brand::image());
-    if !discord.is_empty() {
-        info = info.community(AboutLink::new(tl!("Join our Discord"), discord));
-    }
     info
 }
 
